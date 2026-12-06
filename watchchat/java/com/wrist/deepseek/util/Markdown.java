@@ -28,6 +28,7 @@ public final class Markdown {
         if (md == null || md.isEmpty()) return "";
         try {
             md = MathText.formatMarkdown(md);
+            MathDiagnostics.record(c, MathText.drainUnknown());
             SpannableStringBuilder out = new SpannableStringBuilder();
             String[] lines = md.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
             boolean code = false;

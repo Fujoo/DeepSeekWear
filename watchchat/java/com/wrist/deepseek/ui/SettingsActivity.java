@@ -24,10 +24,12 @@ import com.wrist.deepseek.core.DeepSeekClient;
 import com.wrist.deepseek.core.Settings;
 import com.wrist.deepseek.core.Subject;
 import com.wrist.deepseek.core.SetupServer;
+import com.wrist.deepseek.util.MathDiagnostics;
 import com.wrist.deepseek.util.Ui;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class SettingsActivity extends ScaledActivity {
     private Settings settings;
@@ -40,6 +42,7 @@ public class SettingsActivity extends ScaledActivity {
     private TextView asrServiceValue;
     private TextView asrModelValue;
     private TextView subjectValue;
+    private TextView latexValue;
     private TextView privacyValue;
     private TextView personalizationValue;
     private SetupServer server;
@@ -171,6 +174,7 @@ public class SettingsActivity extends ScaledActivity {
                 settings.isSideMenu() ? "侧滑菜单" : "底部菜单",
                 v -> openPersonalization(), false);
         privacyValue = addRow(general, IconView.LOCK, "隐私空间", "未设置", v -> openPrivacySettings(), false);
+        latexValue = addRow(general, IconView.SPARK, "LaTeX 诊断", "无", v -> showLatexDiagnostics(), false);
         addRow(general, IconView.TRASH, "清空普通对话", "隐私空间会保留", v -> clearAll(), false);
         addRow(general, IconView.SPARK, "使用教程", "4 步上手", v -> openTutorial(), false);
         addRow(general, IconView.MORE, "关于", "版本与隐私", v -> about(), true);
@@ -295,6 +299,10 @@ public class SettingsActivity extends ScaledActivity {
         asrServiceValue.setText(asrLabel());
         asrModelValue.setText(modelLabel());
         if (subjectValue != null) subjectValue.setText(Subject.label(settings.getSubjectMode()));
+        if (latexValue != null) {
+            int n = MathDiagnostics.count(this);
+            latexValue.setText(n == 0 ? "无" : n + " 个未支持命令");
+        }
         if (privacyValue != null) {
             privacyValue.setText(settings.hasPrivacyPin() ? "已设置 · 可修改" : "未设置");
             privacyValue.setTextColor(settings.hasPrivacyPin() ? Ui.MUTED : Ui.DIM);
@@ -317,6 +325,35 @@ public class SettingsActivity extends ScaledActivity {
         if (m.contains("TeleSpeech")) return "TeleSpeechASR";
         if (m.contains("XingChen")) return "XingChenASR-V3.2-Ultra";
         return m;
+    }
+
+    private void showLatexDiagnostics() {
+        Map<String, Integer> map = MathDiagnostics.snapshot(this);
+        if (map.isEmpty()) {
+            Ui.toast(this, "暂无未支持的 LaTeX 命令");
+            return;
+        }
+        List<Widgets.Item> items = new ArrayList<>();
+        int shown = 0;
+        for (Map.Entry<String, Integer> e : map.entrySet()) {
+            if (shown >= 12) break;
+            items.add(new Widgets.Item("\\" + e.getKey() + "  ·  " + e.getValue() + " 次",
+                    IconView.SPARK));
+            shown++;
+        }
+        items.add(new Widgets.Item("清空诊断记录", IconView.TRASH, Ui.ERROR, true));
+        final int shownCount = shown;
+        Widgets.showSheet(this, "未支持的 LaTeX 命令", items, index -> {
+            if (index >= shownCount) {
+                MathDiagnostics.clear(this);
+                refreshValues();
+                Ui.toast(this, "已清空 LaTeX 诊断");
+            } else {
+                String cmd = "\\" + new ArrayList<>(map.keySet()).get(index);
+                Ui.copy(this, cmd);
+                Ui.toast(this, "已复制 " + cmd);
+            }
+        });
     }
 
     private void chooseSubject() {

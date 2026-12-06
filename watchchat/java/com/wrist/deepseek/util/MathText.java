@@ -1,7 +1,11 @@
 package com.wrist.deepseek.util;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,6 +23,7 @@ public final class MathText {
     public static final char SQRT_END = '\uE005';
 
     private static final Map<String, String> SYMBOLS = new HashMap<>();
+    private static final Set<String> UNKNOWN = new LinkedHashSet<>();
 
     static {
         String[][] pairs = {
@@ -316,8 +321,9 @@ public final class MathText {
                     out.append(SYMBOLS.get(cmd));
                     skipSpace(s, pos);
                 } else {
-                    // Unknown styling commands are dropped rather than leaking
-                    // their names (e.g. \\triangle -> "triangle").
+                    // Keep the UI clean, but remember the command so the
+                    // diagnostics page can show what still needs support.
+                    UNKNOWN.add(cmd);
                     skipSpace(s, pos);
                 }
                 i = pos[0];
@@ -371,6 +377,12 @@ public final class MathText {
             i++;
         }
         return out.toString();
+    }
+
+    public static synchronized List<String> drainUnknown() {
+        List<String> out = new ArrayList<>(UNKNOWN);
+        UNKNOWN.clear();
+        return out;
     }
 
     private static void skipSpace(String s, int[] pos) {

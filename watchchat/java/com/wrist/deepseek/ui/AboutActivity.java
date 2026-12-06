@@ -131,7 +131,7 @@ public class AboutActivity extends ScaledActivity {
 
         addVersion("v" + version, true,
                 "补齐 LaTeX：根号覆盖、三角形、化学箭头、可逆符号和常见上下标",
-                "未知 LaTeX 命令不再原样漏到屏幕上");
+                "设置新增 LaTeX 诊断：记录未知命令、次数，可复制排查");
 
         addVersion("v1.8.0-special", false,
                 "特别版：新增学科模式（自动 / 关闭 / 数学 / 语文 / 地理 / 通用）",
