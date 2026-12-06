@@ -123,13 +123,17 @@ public class AboutActivity extends ScaledActivity {
         TextView changelog = Ui.mediumText(this, "版本更新", 12, Ui.MUTED);
         content.addView(changelog);
 
-        String version = "1.8.1-special";
+        String version = "1.8.2-special";
         try {
             version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (PackageManager.NameNotFoundException ignored) {
         }
 
         addVersion("v" + version, true,
+                "默认语音识别切换为 DeepSeek 官方 ASR",
+                "自动使用 DeepSeek API Key；超过 120 秒自动分段识别");
+
+        addVersion("v1.8.1-special", false,
                 "补齐 LaTeX：根号覆盖、三角形、化学箭头、可逆符号和常见上下标",
                 "设置新增 LaTeX 诊断：记录未知命令、次数，可复制排查");
 

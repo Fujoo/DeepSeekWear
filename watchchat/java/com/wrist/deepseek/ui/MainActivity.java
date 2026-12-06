@@ -1560,6 +1560,7 @@ public class MainActivity extends ScaledActivity {
     }
 
     private boolean hasAsrCredentials() {
+        if (settings.isDeepSeekAsr() && settings.hasDeepSeekKey()) return true;
         if (settings.hasAsrKey()) return true;
         String e = settings.getAsrEndpoint();
         return e.contains("127.0.0.1") || e.contains("192.168.") || e.contains("10.0.")

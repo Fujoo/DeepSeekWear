@@ -144,9 +144,16 @@ public class SettingsActivity extends ScaledActivity {
         content.addView(sectionTitle("语音输入"));
         LinearLayout voiceCard = sectionCard();
         content.addView(voiceCard);
-        asrKeyValue = addRow(voiceCard, IconView.EDIT, "语音识别 Key", "未设置", v -> editKey(false), false);
+        asrKeyValue = addRow(voiceCard, IconView.EDIT, "语音识别 Key", "未设置",
+                v -> editKey(settings.isDeepSeekAsr()), false);
         asrServiceValue = addRow(voiceCard, IconView.SPEAKER, "识别服务", "", v -> chooseAsrPreset(), false);
-        asrModelValue = addRow(voiceCard, IconView.SPEAKER, "识别模型", "", v -> chooseAsrModel(), false);
+        asrModelValue = addRow(voiceCard, IconView.SPEAKER, "识别模型", "", v -> {
+            if (settings.isDeepSeekAsr()) {
+                Ui.toast(this, "官方 ASR 会自动识别语种，无需选择模型");
+            } else {
+                chooseAsrModel();
+            }
+        }, false);
         addSwitchRow(voiceCard, IconView.MIC, "悄悄话增强", settings.isWhisperMode(), value -> {
             settings.setWhisperMode(value);
         }, false);
@@ -294,8 +301,15 @@ public class SettingsActivity extends ScaledActivity {
         dsKeyValue.setTextColor(settings.hasDeepSeekKey() ? Ui.MUTED : Ui.ERROR);
         dsBaseValue.setText(hostOf(settings.getDeepSeekBase()));
         modelValue.setText(settings.getModel());
-        asrKeyValue.setText(settings.hasAsrKey() ? settings.keyHint(settings.getAsrKey()) : "未设置");
-        asrKeyValue.setTextColor(settings.hasAsrKey() ? Ui.MUTED : Ui.ERROR);
+        if (settings.isDeepSeekAsr()) {
+            asrKeyValue.setText(settings.hasDeepSeekKey()
+                    ? "使用 DeepSeek Key · " + settings.keyHint(settings.getDeepSeekKey())
+                    : "请先设置 DeepSeek Key");
+            asrKeyValue.setTextColor(settings.hasDeepSeekKey() ? Ui.MUTED : Ui.ERROR);
+        } else {
+            asrKeyValue.setText(settings.hasAsrKey() ? settings.keyHint(settings.getAsrKey()) : "未设置");
+            asrKeyValue.setTextColor(settings.hasAsrKey() ? Ui.MUTED : Ui.ERROR);
+        }
         asrServiceValue.setText(asrLabel());
         asrModelValue.setText(modelLabel());
         if (subjectValue != null) subjectValue.setText(Subject.label(settings.getSubjectMode()));
@@ -320,6 +334,7 @@ public class SettingsActivity extends ScaledActivity {
     }
 
     private String modelLabel() {
+        if (settings.isDeepSeekAsr()) return "DeepSeek 官方";
         String m = settings.getAsrModel();
         if (m.contains("SenseVoice")) return "SenseVoiceSmall";
         if (m.contains("TeleSpeech")) return "TeleSpeechASR";
@@ -405,6 +420,7 @@ public class SettingsActivity extends ScaledActivity {
     }
 
     private String asrLabel() {
+        if (settings.isDeepSeekAsr()) return "DeepSeek 官方 ASR";
         String e = settings.getAsrEndpoint();
         if (e.contains("siliconflow")) return "硅基流动 SenseVoice";
         if (e.contains("groq")) return "Groq Whisper";
@@ -447,15 +463,19 @@ public class SettingsActivity extends ScaledActivity {
 
     private void chooseAsrPreset() {
         List<Widgets.Item> items = new ArrayList<>();
-        items.add(new Widgets.Item("硅基流动 · SenseVoice", IconView.CHECK));
+        items.add(new Widgets.Item("DeepSeek 官方 ASR · 推荐", IconView.CHECK));
+        items.add(new Widgets.Item("硅基流动 · SenseVoice", IconView.SPEAKER));
         items.add(new Widgets.Item("OpenAI Whisper", IconView.SPEAKER));
         items.add(new Widgets.Item("Groq Whisper", IconView.SPEAKER));
         Widgets.showSheet(this, "语音识别服务", items, index -> {
-            if (index == 0) settings.applyAsrPreset("siliconflow");
-            else if (index == 1) settings.applyAsrPreset("openai");
+            if (index == 0) settings.applyAsrPreset("deepseek");
+            else if (index == 1) settings.applyAsrPreset("siliconflow");
+            else if (index == 2) settings.applyAsrPreset("openai");
             else settings.applyAsrPreset("groq");
             refreshValues();
-            Ui.toast(this, "已切换，请确认 Key 对应");
+            Ui.toast(this, index == 0
+                    ? "已切换，使用 DeepSeek API Key"
+                    : "已切换，请确认 Key 对应");
         });
     }
 

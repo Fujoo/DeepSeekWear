@@ -15,8 +15,10 @@ import javax.crypto.spec.PBEKeySpec;
 public class Settings {
     public static final String DEFAULT_DS_BASE = "https://api.deepseek.com";
     public static final String DEFAULT_DS_MODEL = "deepseek-flash";
-    public static final String DEFAULT_ASR_ENDPOINT = "https://api.siliconflow.cn/v1/audio/transcriptions";
-    public static final String DEFAULT_ASR_MODEL = "TeleAI/TeleSpeechASR";
+    public static final String DEFAULT_ASR_ENDPOINT = "https://api.deepseek.com/v1/tools/asr";
+    public static final String DEFAULT_ASR_MODEL = "deepseek-asr";
+    public static final String SILICONFLOW_ASR_ENDPOINT = "https://api.siliconflow.cn/v1/audio/transcriptions";
+    public static final String SILICONFLOW_ASR_MODEL = "TeleAI/TeleSpeechASR";
     private static final String OLD_DEFAULT_ASR_MODEL = "FunAudioLLM/SenseVoiceSmall";
 
     private final SharedPreferences p;
@@ -25,11 +27,22 @@ public class Settings {
     public Settings(Context context) {
         p = context.getSharedPreferences("watchdeepseek", Context.MODE_PRIVATE);
         secrets = new SecureStore();
-        if (!p.getBoolean("asr_default_telespeech", false)) {
-            String current = p.getString("asr_model", "");
-            SharedPreferences.Editor e = p.edit().putBoolean("asr_default_telespeech", true);
-            if (TextUtils.isEmpty(current) || OLD_DEFAULT_ASR_MODEL.equals(current.trim())) {
+        // Move users who never chose a non-default engine onto DeepSeek's
+        // official ASR endpoint. Explicit choices such as XingChen/SenseVoice
+        // are left untouched.
+        if (!p.getBoolean("asr_default_deepseek", false)) {
+            String preset = p.getString("asr_preset", "");
+            String model = p.getString("asr_model", "");
+            boolean oldDefault = (TextUtils.isEmpty(preset) || "siliconflow".equals(preset))
+                    && (TextUtils.isEmpty(model)
+                    || OLD_DEFAULT_ASR_MODEL.equals(model.trim())
+                    || "SenseVoiceSmall".equals(model.trim())
+                    || "TeleAI/TeleSpeechASR".equals(model.trim()));
+            SharedPreferences.Editor e = p.edit().putBoolean("asr_default_deepseek", true);
+            if (oldDefault) {
+                e.putString("asr_endpoint", DEFAULT_ASR_ENDPOINT);
                 e.putString("asr_model", DEFAULT_ASR_MODEL);
+                e.putString("asr_preset", "deepseek");
             }
             e.apply();
         }
@@ -145,10 +158,18 @@ public class Settings {
         return s("asr_preset", "siliconflow");
     }
 
+    public boolean isDeepSeekAsr() {
+        return "deepseek".equals(getAsrPreset())
+                || getAsrEndpoint().contains("api.deepseek.com/v1/tools/asr");
+    }
+
     public void applyAsrPreset(String preset) {
-        if ("siliconflow".equals(preset)) {
+        if ("deepseek".equals(preset)) {
             setAsrEndpoint(DEFAULT_ASR_ENDPOINT);
             setAsrModel(DEFAULT_ASR_MODEL);
+        } else if ("siliconflow".equals(preset)) {
+            setAsrEndpoint(SILICONFLOW_ASR_ENDPOINT);
+            setAsrModel(SILICONFLOW_ASR_MODEL);
         } else if ("openai".equals(preset)) {
             setAsrEndpoint("https://api.openai.com/v1/audio/transcriptions");
             setAsrModel("whisper-1");
