@@ -196,10 +196,17 @@ public final class MathText {
                 String cmd = s.substring(start, j);
                 int[] pos = {j};
                 if ("frac".equals(cmd) || "dfrac".equals(cmd) || "tfrac".equals(cmd)) {
-                    String a = flattenSqrt(flattenFractions(formatExpr(group(s, pos))));
-                    String b = flattenSqrt(flattenFractions(formatExpr(group(s, pos))));
-                    out.append(FRAC_START).append(a)
-                            .append(FRAC_SEP).append(b).append(FRAC_END);
+                    String a = formatExpr(group(s, pos));
+                    String b = formatExpr(group(s, pos));
+                    if (a.indexOf(SQRT_START) >= 0 || b.indexOf(SQRT_START) >= 0) {
+                        // Keep the radical span alive inside a linear division;
+                        // a ReplacementSpan cannot host another ReplacementSpan.
+                        out.append(flattenFractions(a)).append('/').append(flattenFractions(b));
+                    } else {
+                        out.append(FRAC_START).append(flattenSqrt(flattenFractions(a)))
+                                .append(FRAC_SEP).append(flattenSqrt(flattenFractions(b)))
+                                .append(FRAC_END);
+                    }
                 } else if ("binom".equals(cmd)) {
                     String a = group(s, pos);
                     String b = group(s, pos);
