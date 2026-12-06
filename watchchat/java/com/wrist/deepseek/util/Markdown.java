@@ -177,6 +177,18 @@ public final class Markdown {
                     continue;
                 }
             }
+            if (ch == MathText.SQRT_START) {
+                int end = s.indexOf(MathText.SQRT_END, i + 1);
+                if (end > i) {
+                    String content = s.substring(i + 1, end);
+                    int start = out.length();
+                    out.append(content);
+                    out.setSpan(new SqrtSpan(content, Ui.dp(c, 2), formulaColor),
+                            start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    i = end + 1;
+                    continue;
+                }
+            }
             if (ch == '\\' && i + 1 < s.length()) {
                 out.append(s.charAt(i + 1));
                 i += 2;

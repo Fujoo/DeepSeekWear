@@ -15,6 +15,8 @@ public final class MathText {
     public static final char FRAC_START = '\uE001';
     public static final char FRAC_SEP = '\uE002';
     public static final char FRAC_END = '\uE003';
+    public static final char SQRT_START = '\uE004';
+    public static final char SQRT_END = '\uE005';
 
     private static final Map<String, String> SYMBOLS = new HashMap<>();
 
@@ -38,6 +40,54 @@ public final class MathText {
                 {"!", ""}, {":", " "}
         };
         for (String[] p : pairs) SYMBOLS.put(p[0], p[1]);
+
+        String[][] extra = {
+                {"triangle", "△"}, {"square", "□"}, {"angle", "∠"},
+                {"perp", "⊥"}, {"parallel", "∥"}, {"nparallel", "∦"},
+                {"downarrow", "↓"}, {"uparrow", "↑"}, {"updownarrow", "↕"},
+                {"nearrow", "↗"}, {"searrow", "↘"}, {"swarrow", "↙"},
+                {"nwarrow", "↖"}, {"longrightarrow", "⟶"}, {"longleftarrow", "⟵"},
+                {"Longrightarrow", "⟹"}, {"Longleftarrow", "⟸"},
+                {"Leftrightarrow", "⇔"}, {"Rightarrow", "⇒"}, {"Leftarrow", "⇐"},
+                {"rightleftharpoons", "⇌"}, {"leftharpoons", "⇋"},
+                {"leftharpoonup", "↼"}, {"rightharpoondown", "⇁"},
+                {"mapsto", "↦"}, {"longmapsto", "⟼"},
+                {"leqslant", "≤"}, {"geqslant", "≥"}, {"ll", "≪"}, {"gg", "≫"},
+                {"sim", "∼"}, {"simeq", "≃"}, {"cong", "≅"}, {"propto", "∝"},
+                {"ni", "∋"}, {"notni", "∌"}, {"nexists", "∄"},
+                {"emptyset", "∅"}, {"varnothing", "∅"},
+                {"epsilon", "ε"}, {"varepsilon", "ε"}, {"zeta", "ζ"}, {"eta", "η"},
+                {"iota", "ι"}, {"kappa", "κ"}, {"nu", "ν"}, {"xi", "ξ"},
+                {"omicron", "ο"}, {"rho", "ρ"}, {"varrho", "ϱ"}, {"varsigma", "ς"},
+                {"tau", "τ"}, {"upsilon", "υ"}, {"chi", "χ"}, {"psi", "ψ"},
+                {"Gamma", "Γ"}, {"Delta", "Δ"}, {"Theta", "Θ"}, {"Lambda", "Λ"},
+                {"Xi", "Ξ"}, {"Pi", "Π"}, {"Sigma", "Σ"}, {"Upsilon", "Υ"},
+                {"Phi", "Φ"}, {"Psi", "Ψ"}, {"Omega", "Ω"},
+                {"circ", "∘"}, {"degree", "°"}, {"surd", "√"},
+                {"vert", "|"}, {"Vert", "‖"}, {"lvert", "|"}, {"rvert", "|"},
+                {"lVert", "‖"}, {"rVert", "‖"}, {"backslash", "\\"},
+                {"hookrightarrow", "↪"}, {"hookleftarrow", "↩"},
+                {"rightrightarrows", "⇉"}, {"leftleftarrows", "⇇"},
+                {"doteq", "≐"}, {"asymp", "≍"}, {"bowtie", "⋈"},
+                {"models", "⊨"}, {"vdash", "⊢"}, {"dashv", "⊣"},
+                {"smile", "⌣"}, {"frown", "⌢"}, {"star", "⋆"}, {"ast", "∗"},
+                {"oplus", "⊕"}, {"ominus", "⊖"}, {"otimes", "⊗"}, {"oslash", "⊘"},
+                {"sin", "sin"}, {"cos", "cos"}, {"tan", "tan"}, {"cot", "cot"},
+                {"sec", "sec"}, {"csc", "csc"}, {"arcsin", "arcsin"},
+                {"arccos", "arccos"}, {"arctan", "arctan"}, {"sinh", "sinh"},
+                {"cosh", "cosh"}, {"tanh", "tanh"}, {"log", "log"}, {"ln", "ln"},
+                {"lg", "lg"}, {"lim", "lim"}, {"max", "max"}, {"min", "min"},
+                {"sup", "sup"}, {"inf", "inf"}, {"det", "det"}, {"gcd", "gcd"},
+                {"mod", "mod"}, {"bmod", "mod"}, {"pmod", "mod"},
+                {"setminus", "∖"}, {"smallsetminus", "∖"}, {"complement", "∁"},
+                {"lfloor", "⌊"}, {"rfloor", "⌋"}, {"lceil", "⌈"}, {"rceil", "⌉"},
+                {"langle", "⟨"}, {"rangle", "⟩"}, {"lbrace", "{"}, {"rbrace", "}"},
+                {"lt", "<"}, {"gt", ">"}, {"colon", ":"}, {"oint", "∮"},
+                {"iint", "∬"}, {"iiint", "∭"}, {"oiint", "∯"},
+                {"nleq", "≰"}, {"ngeq", "≱"}, {"nsubseteq", "⊈"}, {"subsetneq", "⊊"},
+                {"supseteq", "⊇"}, {"supsetneq", "⊋"},
+        };
+        for (String[] p : extra) SYMBOLS.put(p[0], p[1]);
     }
 
     private MathText() {
@@ -146,22 +196,88 @@ public final class MathText {
                 String cmd = s.substring(start, j);
                 int[] pos = {j};
                 if ("frac".equals(cmd) || "dfrac".equals(cmd) || "tfrac".equals(cmd)) {
-                    String a = group(s, pos);
-                    String b = group(s, pos);
-                    out.append(FRAC_START).append(formatExpr(a))
-                            .append(FRAC_SEP).append(formatExpr(b)).append(FRAC_END);
+                    String a = flattenSqrt(flattenFractions(formatExpr(group(s, pos))));
+                    String b = flattenSqrt(flattenFractions(formatExpr(group(s, pos))));
+                    out.append(FRAC_START).append(a)
+                            .append(FRAC_SEP).append(b).append(FRAC_END);
                 } else if ("binom".equals(cmd)) {
                     String a = group(s, pos);
                     String b = group(s, pos);
                     out.append("C(").append(formatExpr(a)).append(",")
                             .append(formatExpr(b)).append(')');
                 } else if ("sqrt".equals(cmd)) {
-                    String a = group(s, pos);
-                    out.append("√(").append(formatExpr(a)).append(')');
+                    skipSpace(s, pos);
+                    String index = "";
+                    if (pos[0] < s.length() && s.charAt(pos[0]) == '[') {
+                        int close = s.indexOf(']', pos[0] + 1);
+                        if (close > pos[0]) {
+                            index = s.substring(pos[0] + 1, close);
+                            pos[0] = close + 1;
+                        }
+                    }
+                    String a = flattenFractions(flattenSqrt(formatExpr(group(s, pos))));
+                    if ("3".equals(index.trim())) {
+                        out.append("∛(").append(a).append(')');
+                    } else if (!index.trim().isEmpty()) {
+                        out.append("√[").append(index.trim()).append("](").append(a).append(')');
+                    } else {
+                        out.append(SQRT_START).append(a).append(SQRT_END);
+                    }
+                } else if ("overline".equals(cmd) || "underline".equals(cmd)) {
+                    String a = formatExpr(group(s, pos));
+                    char mark = "overline".equals(cmd) ? '\u0305' : '\u0332';
+                    out.append(decorate(a, mark));
+                } else if ("vec".equals(cmd) || "overrightarrow".equals(cmd)) {
+                    out.append(decorate(formatExpr(group(s, pos)), '\u20D7'));
+                } else if ("hat".equals(cmd) || "widehat".equals(cmd)) {
+                    out.append(decorate(formatExpr(group(s, pos)), '\u0302'));
+                } else if ("bar".equals(cmd)) {
+                    out.append(decorate(formatExpr(group(s, pos)), '\u0304'));
+                } else if ("dot".equals(cmd)) {
+                    out.append(decorate(formatExpr(group(s, pos)), '\u0307'));
+                } else if ("ddot".equals(cmd)) {
+                    out.append(decorate(formatExpr(group(s, pos)), '\u0308'));
+                } else if ("tilde".equals(cmd) || "widetilde".equals(cmd)) {
+                    out.append(decorate(formatExpr(group(s, pos)), '\u0303'));
                 } else if ("text".equals(cmd) || "mathrm".equals(cmd)
                         || "mathbf".equals(cmd) || "mathit".equals(cmd)
-                        || "operatorname".equals(cmd)) {
+                        || "mathsf".equals(cmd) || "mathtt".equals(cmd)
+                        || "mathbb".equals(cmd) || "mathcal".equals(cmd)
+                        || "mathfrak".equals(cmd) || "operatorname".equals(cmd)
+                        || "ce".equals(cmd) || "pu".equals(cmd)) {
+                    if ("operatorname".equals(cmd) && pos[0] < s.length()
+                            && s.charAt(pos[0]) == '*') pos[0]++;
                     out.append(formatExpr(group(s, pos)));
+                } else if ("textcolor".equals(cmd)) {
+                    group(s, pos);
+                    out.append(formatExpr(group(s, pos)));
+                } else if ("color".equals(cmd)) {
+                    group(s, pos);
+                    out.append(formatExpr(group(s, pos)));
+                } else if ("xrightarrow".equals(cmd) || "xleftarrow".equals(cmd)) {
+                    String label = formatExpr(group(s, pos));
+                    out.append("xrightarrow".equals(cmd) ? "→" : "←");
+                    if (!label.trim().isEmpty()) out.append(' ').append(label);
+                } else if ("overset".equals(cmd) || "underset".equals(cmd)
+                        || "stackrel".equals(cmd)) {
+                    group(s, pos);
+                    out.append(formatExpr(group(s, pos)));
+                } else if ("tag".equals(cmd) || "label".equals(cmd)
+                        || "ref".equals(cmd) || "eqref".equals(cmd)) {
+                    group(s, pos);
+                } else if ("hspace".equals(cmd) || "vspace".equals(cmd)) {
+                    group(s, pos);
+                    out.append(' ');
+                } else if ("phantom".equals(cmd) || "hphantom".equals(cmd)
+                        || "vphantom".equals(cmd)) {
+                    group(s, pos);
+                    out.append(' ');
+                } else if ("not".equals(cmd)) {
+                    skipSpace(s, pos);
+                    if (pos[0] < s.length() && s.charAt(pos[0]) == '=') {
+                        out.append('≠');
+                        pos[0]++;
+                    }
                 } else if ("boxed".equals(cmd)) {
                     out.append('[').append(formatExpr(group(s, pos))).append(']');
                 } else if ("left".equals(cmd) || "right".equals(cmd)) {
@@ -193,8 +309,9 @@ public final class MathText {
                     out.append(SYMBOLS.get(cmd));
                     skipSpace(s, pos);
                 } else {
-                    // Never leave a backslash in the rendered text.
-                    out.append(cmd);
+                    // Unknown styling commands are dropped rather than leaking
+                    // their names (e.g. \\triangle -> "triangle").
+                    skipSpace(s, pos);
                 }
                 i = pos[0];
                 continue;
@@ -210,6 +327,26 @@ public final class MathText {
                 continue;
             }
             if (ch == '^' || ch == '_') {
+                if (ch == '^' && s.startsWith("\\circ", i + 1)) {
+                    out.append('°');
+                    i += 6;
+                    continue;
+                }
+                if (ch == '^' && s.startsWith("\\degree", i + 1)) {
+                    out.append('°');
+                    i += 8;
+                    continue;
+                }
+                if (ch == '^' && s.startsWith("\\prime\\prime", i + 1)) {
+                    out.append("″");
+                    i += 13;
+                    continue;
+                }
+                if (ch == '^' && s.startsWith("\\prime", i + 1)) {
+                    out.append("′");
+                    i += 7;
+                    continue;
+                }
                 int[] pos = {i + 1};
                 String a = group(s, pos);
                 String simple = formatExpr(a);
@@ -267,6 +404,52 @@ public final class MathText {
                     + FRAC_START + m.group(1) + FRAC_SEP + m.group(2) + FRAC_END));
         }
         m.appendTail(b);
+        return b.toString();
+    }
+
+    private static String flattenSqrt(String s) {
+        StringBuilder b = new StringBuilder(s.length());
+        int i = 0;
+        while (i < s.length()) {
+            if (s.charAt(i) == SQRT_START) {
+                int end = s.indexOf(SQRT_END, i + 1);
+                if (end > i) {
+                    String inner = s.substring(i + 1, end);
+                    b.append("√(").append(flattenSqrt(inner)).append(')');
+                    i = end + 1;
+                    continue;
+                }
+            }
+            b.append(s.charAt(i++));
+        }
+        return b.toString();
+    }
+
+    private static String flattenFractions(String s) {
+        StringBuilder b = new StringBuilder(s.length());
+        int i = 0;
+        while (i < s.length()) {
+            if (s.charAt(i) == FRAC_START) {
+                int sep = s.indexOf(FRAC_SEP, i + 1);
+                int end = sep > i ? s.indexOf(FRAC_END, sep + 1) : -1;
+                if (sep > i && end > sep) {
+                    b.append(s, i + 1, sep).append('/').append(s, sep + 1, end);
+                    i = end + 1;
+                    continue;
+                }
+            }
+            b.append(s.charAt(i++));
+        }
+        return b.toString();
+    }
+
+    private static String decorate(String s, char mark) {
+        StringBuilder b = new StringBuilder(s.length() * 2);
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            b.append(c);
+            if (!Character.isWhitespace(c)) b.append(mark);
+        }
         return b.toString();
     }
 

@@ -9,7 +9,7 @@
 ## 功能
 
 - 流式聊天、深度思考、Markdown 渲染
-- LaTeX 数学公式：分式与斜杠分数画成上下结构，组合数、概率符号、方框、上下标，块级公式居中
+- LaTeX 数学公式：分式与斜杠分数画成上下结构，根号带覆盖线，三角形/化学箭头/可逆符号与常见上下标，块级公式居中
 - 特别版学科模式：自动 / 关闭 / 数学 / 语文 / 地理 / 通用；数学口语自动转符号，按学科热词纠错
 - 联网搜索，回答带引用与来源列表
 - 四位密码隐私空间，普通/隐私历史隔离
@@ -61,14 +61,14 @@ docs/                 README 截图
 bash watchchat/build.sh
 ```
 
-产物：`watchchat/build/DeepSeekWear-v1.8.0-special.apk`
+产物：`watchchat/build/DeepSeekWear-v1.8.1-special.apk`
 
 如果没有该目录，请按 `watchchat/build.sh` 顶部的变量准备工具链，或修改路径。
 
 ## 安装
 
 ```bash
-adb install -r out/DeepSeekWear-v1.8.0-special.apk
+adb install -r out/DeepSeekWear-v1.8.1-special.apk
 ```
 
 ## 配置

@@ -123,13 +123,17 @@ public class AboutActivity extends ScaledActivity {
         TextView changelog = Ui.mediumText(this, "版本更新", 12, Ui.MUTED);
         content.addView(changelog);
 
-        String version = "1.8.0-special";
+        String version = "1.8.1-special";
         try {
             version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (PackageManager.NameNotFoundException ignored) {
         }
 
         addVersion("v" + version, true,
+                "补齐 LaTeX：根号覆盖、三角形、化学箭头、可逆符号和常见上下标",
+                "未知 LaTeX 命令不再原样漏到屏幕上");
+
+        addVersion("v1.8.0-special", false,
                 "特别版：新增学科模式（自动 / 关闭 / 数学 / 语文 / 地理 / 通用）",
                 "数学口语自动转符号：二分之一、x 平方、根号、因为所以",
                 "按学科加入术语热词和 DeepSeek 纠错规则");
