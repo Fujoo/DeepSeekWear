@@ -14,6 +14,7 @@ import android.text.style.StrikethroughSpan;
 import android.text.style.StyleSpan;
 import android.text.style.TypefaceSpan;
 import android.text.style.UnderlineSpan;
+import android.util.Log;
 
 /**
  * A deliberately small Markdown renderer for chat replies: headings, bold,
@@ -57,7 +58,7 @@ public final class Markdown {
                     String t = line.substring(1);
                     int start = out.length();
                     inline(out, t, c, 0xFFDCE8FF);
-                    out.setSpan(new AbsoluteSizeSpan(Ui.sp(c, 17.5f)), start, out.length(),
+                    out.setSpan(new AbsoluteSizeSpan(Ui.sp(c, 20.5f)), start, out.length(),
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     out.setSpan(new AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER),
                             start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -139,6 +140,7 @@ public final class Markdown {
             }
             return out;
         } catch (Throwable t) {
+            Log.e("Markdown", "render failed", t);
             return md;
         }
     }

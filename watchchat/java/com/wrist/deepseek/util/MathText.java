@@ -183,7 +183,11 @@ public final class MathText {
             }
             i = end + 2;
         }
-        return out.toString();
+        String result = out.toString();
+        if (result.contains("/pi") || result.contains("pi/")) {
+            result = normalizePlainMath(result);
+        }
+        return result;
     }
 
     /** Recursive formatter for a single LaTeX expression. */
@@ -213,8 +217,8 @@ public final class MathText {
                 String cmd = s.substring(start, j);
                 int[] pos = {j};
                 if ("frac".equals(cmd) || "dfrac".equals(cmd) || "tfrac".equals(cmd)) {
-                    String a = formatExpr(group(s, pos));
-                    String b = formatExpr(group(s, pos));
+                    String a = formatExpr(groupToken(s, pos));
+                    String b = formatExpr(groupToken(s, pos));
                     if (a.indexOf(SQRT_START) >= 0 || b.indexOf(SQRT_START) >= 0) {
                         // Keep the radical span alive inside a linear division;
                         // a ReplacementSpan cannot host another ReplacementSpan.
@@ -225,8 +229,8 @@ public final class MathText {
                                 .append(FRAC_END);
                     }
                 } else if ("binom".equals(cmd)) {
-                    String a = group(s, pos);
-                    String b = group(s, pos);
+                    String a = groupToken(s, pos);
+                    String b = groupToken(s, pos);
                     out.append("C(").append(formatExpr(a)).append(",")
                             .append(formatExpr(b)).append(')');
                 } else if ("sqrt".equals(cmd)) {
@@ -459,6 +463,26 @@ public final class MathText {
 
     private static void skipSpace(String s, int[] pos) {
         while (pos[0] < s.length() && Character.isWhitespace(s.charAt(pos[0]))) pos[0]++;
+    }
+
+    /** Read a braced group, a command token such as \\pi, or one character. */
+    private static String groupToken(String s, int[] pos) {
+        skipSpace(s, pos);
+        if (pos[0] >= s.length()) return "";
+        if (s.charAt(pos[0]) == '{') return group(s, pos);
+        if (s.charAt(pos[0]) == '\\') {
+            int start = pos[0];
+            pos[0]++;
+            while (pos[0] < s.length() && Character.isLetter(s.charAt(pos[0]))) pos[0]++;
+            if (pos[0] < s.length() && s.charAt(pos[0]) == '{') {
+                int[] p = {pos[0]};
+                group(s, p);
+                pos[0] = p[0];
+            }
+            return s.substring(start, pos[0]);
+        }
+        char c = s.charAt(pos[0]++);
+        return String.valueOf(c);
     }
 
     /** Read a braced group, or the next single character. */
