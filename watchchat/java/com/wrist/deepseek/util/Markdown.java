@@ -57,6 +57,8 @@ public final class Markdown {
                     String t = line.substring(1);
                     int start = out.length();
                     inline(out, t, c, 0xFFDCE8FF);
+                    out.setSpan(new AbsoluteSizeSpan(Ui.sp(c, 17.5f)), start, out.length(),
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     out.setSpan(new AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER),
                             start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     out.setSpan(new ForegroundColorSpan(0xFFDCE8FF), start, out.length(),

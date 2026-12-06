@@ -115,11 +115,22 @@ public final class MathText {
                 code = !code;
                 continue;
             }
-            if (code) out.append(line).append('\n');
-            else plain.append(line).append('\n');
+            if (code) {
+                out.append(line).append('\n');
+            } else {
+                if (looksLikePlainMath(line)) line = normalizePlainMath(line);
+                plain.append(line).append('\n');
+            }
         }
         if (!code) out.append(formatSegment(plain.toString()));
         return out.toString();
+    }
+
+    private static boolean looksLikePlainMath(String line) {
+        if (line == null || line.isEmpty()) return false;
+        if (line.matches(".*[\\u4e00-\\u9fff].*")) return false;
+        if (!line.matches(".*[=+*/^-].*")) return false;
+        return line.matches(".*(sin|cos|tan|pi|sqrt|triangle|π|frac).*");
     }
 
     private static String formatSegment(String s) {
@@ -177,6 +188,7 @@ public final class MathText {
 
     /** Recursive formatter for a single LaTeX expression. */
     public static String formatExpr(String s) {
+        s = normalizePlainMath(s);
         StringBuilder out = new StringBuilder(s.length());
         int i = 0;
         while (i < s.length()) {
@@ -377,6 +389,50 @@ public final class MathText {
             i++;
         }
         return out.toString();
+    }
+
+    /** Normalize the informal math shorthand models often emit. */
+    public static String normalizePlainMath(String s) {
+        if (s == null || s.isEmpty()) return "";
+        String t = s
+                .replaceAll("(?<![\\\\A-Za-z])triangle", "△")
+                .replaceAll("(?<![\\\\A-Za-z])pi(?![A-Za-z])", "π")
+                .replace("->", "→").replace("=>", "⇒")
+                .replace(">=", "≥").replace("<=", "≤").replace("!=", "≠");
+
+        // /pi3 -> π/3, including the common malformed leading slash.
+        Matcher lead = Pattern.compile("(?<![A-Za-z0-9])/\\s*π\\s*([0-9]+)")
+                .matcher(t);
+        StringBuffer leadOut = new StringBuffer();
+        while (lead.find()) {
+            lead.appendReplacement(leadOut, Matcher.quoteReplacement(
+                    FRAC_START + "π" + FRAC_SEP + lead.group(1) + FRAC_END));
+        }
+        lead.appendTail(leadOut);
+        t = leadOut.toString();
+
+        // a/sinA, π/3, 1/2: keep the operands as a real fraction span.
+        Matcher frac = Pattern.compile(
+                "(?<![\\w\\uE001\\uE002\\uE003])([A-Za-z0-9π]+)\\s*/\\s*([A-Za-z0-9π]+)(?![\\w])")
+                .matcher(t);
+        StringBuffer fracOut = new StringBuffer();
+        while (frac.find()) {
+            frac.appendReplacement(fracOut, Matcher.quoteReplacement(
+                    FRAC_START + frac.group(1) + FRAC_SEP + frac.group(2) + FRAC_END));
+        }
+        frac.appendTail(fracOut);
+        t = fracOut.toString();
+
+        // sqrt(x) and sqrt3 are common plain-text renderings.
+        t = t.replaceAll("(?<![\\\\A-Za-z])sqrt\\s*\\(([^()]*)\\)",
+                SQRT_START + "$1" + SQRT_END);
+        t = t.replaceAll("(?<![\\\\A-Za-z])sqrt\\s*([0-9A-Za-z])",
+                SQRT_START + "$1" + SQRT_END);
+
+        // bsinA -> b sin A, asinB -> a sin B, etc.
+        t = t.replaceAll("(?<=[A-Za-z0-9])(sin|cos|tan|cot|sec|csc|log|ln)(?=[A-Z(])", " $1");
+        t = t.replaceAll("(sin|cos|tan|cot|sec|csc|log|ln)(?=[A-Z])", "$1 ");
+        return t;
     }
 
     /** Flatten nested formula markers into ordinary text for custom spans. */
