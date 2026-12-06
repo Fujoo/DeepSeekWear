@@ -167,8 +167,8 @@ public final class Markdown {
                 int sep = s.indexOf(MathText.FRAC_SEP, i + 1);
                 int end = sep > i ? s.indexOf(MathText.FRAC_END, sep + 1) : -1;
                 if (sep > i && end > sep) {
-                    String num = s.substring(i + 1, sep);
-                    String den = s.substring(sep + 1, end);
+                    String num = MathText.flattenMarkers(s.substring(i + 1, sep));
+                    String den = MathText.flattenMarkers(s.substring(sep + 1, end));
                     int start = out.length();
                     out.append(num).append('/').append(den);
                     out.setSpan(new FractionSpan(num, den,
@@ -181,7 +181,7 @@ public final class Markdown {
             if (ch == MathText.SQRT_START) {
                 int end = s.indexOf(MathText.SQRT_END, i + 1);
                 if (end > i) {
-                    String content = s.substring(i + 1, end);
+                    String content = MathText.flattenMarkers(s.substring(i + 1, end));
                     int start = out.length();
                     out.append(content);
                     out.setSpan(new SqrtSpan(content, Ui.dp(c, 2), formulaColor),

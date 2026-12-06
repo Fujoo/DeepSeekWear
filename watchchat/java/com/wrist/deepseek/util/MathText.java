@@ -379,6 +379,22 @@ public final class MathText {
         return out.toString();
     }
 
+    /** Flatten nested formula markers into ordinary text for custom spans. */
+    public static String flattenMarkers(String s) {
+        if (s == null || s.isEmpty()) return "";
+        String prev;
+        do {
+            prev = s;
+            s = flattenSqrt(s);
+            s = flattenFractions(s);
+        } while (!s.equals(prev));
+        return s.replace(String.valueOf(FRAC_SEP), "/")
+                .replace(String.valueOf(FRAC_START), "")
+                .replace(String.valueOf(FRAC_END), "")
+                .replace(String.valueOf(SQRT_START), "")
+                .replace(String.valueOf(SQRT_END), "");
+    }
+
     public static synchronized List<String> drainUnknown() {
         List<String> out = new ArrayList<>(UNKNOWN);
         UNKNOWN.clear();

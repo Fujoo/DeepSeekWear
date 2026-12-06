@@ -19,11 +19,18 @@ public class FractionSpan extends ReplacementSpan {
 
     public FractionSpan(String numerator, String denominator, float pad, float gap,
                         int color) {
-        this.numerator = numerator == null ? "" : numerator;
-        this.denominator = denominator == null ? "" : denominator;
+        this.numerator = clean(numerator);
+        this.denominator = clean(denominator);
         this.pad = pad;
         this.gap = gap;
         this.color = color;
+    }
+
+    private static String clean(String s) {
+        if (s == null) return "";
+        return s.replace("\uE001", "").replace("\uE002", "/")
+                .replace("\uE003", "").replace("\uE004", "")
+                .replace("\uE005", "");
     }
 
     private TextPaint small(Paint paint) {

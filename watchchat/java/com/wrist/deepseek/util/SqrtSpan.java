@@ -12,9 +12,16 @@ public class SqrtSpan extends ReplacementSpan {
     private final int color;
 
     public SqrtSpan(String content, float pad, int color) {
-        this.content = content == null ? "" : content;
+        this.content = clean(content);
         this.pad = pad;
         this.color = color;
+    }
+
+    private static String clean(String s) {
+        if (s == null) return "";
+        return s.replace("\uE001", "").replace("\uE002", "/")
+                .replace("\uE003", "").replace("\uE004", "")
+                .replace("\uE005", "");
     }
 
     private TextPaint paintFor(Paint paint) {
